@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strconv"
 	"weather_bot/internal/handler"
 
 	"github.com/joho/godotenv"
@@ -22,8 +23,12 @@ func run() error {
 
 	botToken := os.Getenv("TOKEN")
 	weatherKey := os.Getenv("WEATHER_KEY")
+	botDebug, err := strconv.ParseBool(os.Getenv("BOT_DEBUG"))
+	if err != nil {
+		return err
+	}
 
-	if err := handler.RunBot(weatherKey, botToken); err != nil {
+	if err := handler.RunBot(weatherKey, botToken, botDebug); err != nil {
 		return err
 	}
 

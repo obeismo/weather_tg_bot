@@ -1,28 +1,43 @@
 package weather
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
 	"net/http"
+	"time"
 )
 
-func GetWeatherByCoords(key string, latitude, longitude float64) (Response, error) {
-	req := fmt.Sprintf(
+func GetWeatherByCoords(key string, latitude, longitude float64) (*Response, error) {
+	formattedReq := fmt.Sprintf(
 		"https://api.openweathermap.org/data/2.5/weather?lat=%f&lon=%f&appid=%s&units=metric&lang=ru",
 		latitude,
 		longitude,
 		key,
 	)
 
-	resp, err := http.Get(req)
-	if err != nil {
-		return Response{}, err
+	client := &http.Client{
+		Timeout: 10 * time.Second,
 	}
 
-	if resp.StatusCode != http.StatusOK {
-		return Response{}, fmt.Errorf("unexpected status code: %d", resp.StatusCode)
+	ctx, cancel := context.WithTimeout(context.Background(), client.Timeout)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, "GET", formattedReq, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	resp, err := client.Do(req)
+	if err != nil {
+		if errors.Is(err, context.DeadlineExceeded) {
+			return nil, fmt.Errorf("request timeout: %w\n", err)
+		}
+
+		return nil, err
 	}
 
 	defer func() {
@@ -31,16 +46,20 @@ func GetWeatherByCoords(key string, latitude, longitude float64) (Response, erro
 		}
 	}()
 
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("unexpected status code: %d", resp.StatusCode)
+	}
+
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
-		return Response{}, err
+		return nil, err
 	}
 
 	var weatherResp Response
 
 	if err := json.Unmarshal(body, &weatherResp); err != nil {
-		return Response{}, err
+		return nil, err
 	}
 
-	return weatherResp, nil
+	return &weatherResp, nil
 }

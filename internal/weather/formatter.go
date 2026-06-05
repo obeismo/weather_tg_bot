@@ -5,7 +5,7 @@ import (
 	"unicode"
 )
 
-func FormatWeather(resp Response) string {
+func FormatWeather(resp *Response) string {
 	desc := "Неизвестно"
 
 	if len(resp.Weather) > 0 {

@@ -7,13 +7,13 @@ import (
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 )
 
-func RunBot(key, token string) error {
+func RunBot(key, token string, debug bool) error {
 	bot, err := tgbotapi.NewBotAPI(token)
 	if err != nil {
 		return err
 	}
 
-	bot.Debug = true
+	bot.Debug = debug
 
 	log.Printf("Authorized on account %s", bot.Self.UserName)
 
@@ -51,6 +51,16 @@ func RunBot(key, token string) error {
 			weatherResp, err := weather.GetWeatherByCoords(key, latitude, longitude)
 			if err != nil {
 				log.Println(err)
+
+				msg := tgbotapi.NewMessage(
+					message.Chat.ID,
+					"Извините, что-то пошло не так, попробуйте повторить запрос позже",
+				)
+				msg.ReplyToMessageID = message.MessageID
+				if _, err := bot.Send(msg); err != nil {
+					log.Println(err)
+				}
+
 				continue
 			}
 
@@ -60,7 +70,7 @@ func RunBot(key, token string) error {
 			msg.ReplyToMessageID = message.MessageID
 
 			if _, err := bot.Send(msg); err != nil {
-				log.Println(err)
+				log.Printf("sending message problem: %s\n", err)
 			}
 
 			continue
